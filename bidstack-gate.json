@@ -1,0 +1,34 @@
+{
+  "name": "BidStack Pre-Qualification Gate (legacy Bid/No-Bid Flow)",
+  "version": "v1",
+  "source": "LLM-Vision reconstruction (2026-07-05) of Bid_No-Bid_Decision_Flow_02-01-10 (Qualification-Framework/), captured in Bid_No-Bid_Decision_Flow_STRUCTURED.md. A sequential PASS/FAIL SCREEN that runs BEFORE the weighted Win-Probability score (bidstack-rubric.json) - you do not point-score an opportunity that fails a hard qualifying gate. Same Rubric's-Cube discipline as the score: named gates, explicit remediation, auditable verdict.",
+  "answer_format": "gate-answers.json = { \"<phase_id>\": {\"primary\": true|false, \"remediation\": true|false } }  -- 'remediation' is only consulted when 'primary' is false and the phase defines one. Optional top-level key: \"strategic_impact\": true|false for the risk override.",
+  "verdict_logic": "Per phase: primary Yes = PASS; primary No + remediation Yes = PASS-WITH-REMEDIATION; else FAIL. Overall: any FAIL -> DISQUALIFIED, UNLESS strategic_impact=Yes -> MGMT-OVERRIDE-REVIEW; else any remediation used -> QUALIFIED-WITH-CONDITIONS; else QUALIFIED. Only a QUALIFIED / QUALIFIED-WITH-CONDITIONS opportunity should proceed to the Win-Probability score.",
+  "phases": [
+    { "id": "qualification", "name": "Qualification / Strategic Fit",
+      "primary": "Is this a core competency that fits our strategic direction, with no blocking contractual issues?",
+      "remediation": null },
+    { "id": "pricing", "name": "Pricing",
+      "primary": "Is pricing registered to us, do we know the budget, and can we be profitable?",
+      "remediation": "Do we have a pricing strategy that still makes it work?" },
+    { "id": "relationship", "name": "Relationship",
+      "primary": "Do we have a strong client relationship AND a competitive advantage?",
+      "remediation": "Can we improve our odds - alone, or via a partner with a real partnership strategy?" },
+    { "id": "technical", "name": "Technical",
+      "primary": "Has a pre-sales engineer qualified that we can technically deliver the solution?",
+      "remediation": null },
+    { "id": "solution", "name": "Solution-Specific",
+      "primary": "Do we know the client's issues and can access the information, and does the solution hold up (Cisco: majority-advanced-tech + Smartnet on all products / Other: product advantage + profitable services)?",
+      "remediation": null },
+    { "id": "resources", "name": "Resources",
+      "primary": "Are the bid AND project timelines feasible, and are the required resources/skills available (or gettable) in time?",
+      "remediation": null },
+    { "id": "risk", "name": "Risk",
+      "primary": "Is the overall risk acceptable?",
+      "remediation": "Can we mitigate the risk to an acceptable level?" }
+  ],
+  "risk_override": {
+    "id": "strategic_impact",
+    "question": "Is there significant impact to OTHER business if we do NOT bid? (Yes escalates a would-be No-Bid to a management-override review rather than an automatic decline.)"
+  }
+}

@@ -1,0 +1,1 @@
+{ "qualification":{"primary":true}, "pricing":{"primary":true}, "relationship":{"primary":false,"remediation":true}, "technical":{"primary":true}, "solution":{"primary":true}, "resources":{"primary":true}, "risk":{"primary":true}, "strategic_impact":false }

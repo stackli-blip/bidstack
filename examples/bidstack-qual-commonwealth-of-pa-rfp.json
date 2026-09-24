@@ -1,0 +1,203 @@
+{
+  "rfp": "commonwealth-of-pa-rfp",
+  "rubric": "BidStack Win-Probability Qualification Rubric",
+  "prequalification_gate": {
+    "name": "BidStack Pre-Qualification Gate (legacy Bid/No-Bid Flow)",
+    "verdict": "QUALIFIED-WITH-CONDITIONS",
+    "override_review": false,
+    "phases": [
+      {
+        "phase": "Qualification / Strategic Fit",
+        "id": "qualification",
+        "status": "PASS",
+        "question": "Is this a core competency that fits our strategic direction, with no blocking contractual issues?",
+        "remediation": null
+      },
+      {
+        "phase": "Pricing",
+        "id": "pricing",
+        "status": "PASS",
+        "question": "Is pricing registered to us, do we know the budget, and can we be profitable?",
+        "remediation": null
+      },
+      {
+        "phase": "Relationship",
+        "id": "relationship",
+        "status": "PASS-WITH-REMEDIATION",
+        "question": "Do we have a strong client relationship AND a competitive advantage?",
+        "remediation": "Can we improve our odds - alone, or via a partner with a real partnership strategy?"
+      },
+      {
+        "phase": "Technical",
+        "id": "technical",
+        "status": "PASS",
+        "question": "Has a pre-sales engineer qualified that we can technically deliver the solution?",
+        "remediation": null
+      },
+      {
+        "phase": "Solution-Specific",
+        "id": "solution",
+        "status": "PASS",
+        "question": "Do we know the client's issues and can access the information, and does the solution hold up (Cisco: majority-advanced-tech + Smartnet on all products / Other: product advantage + profitable services)?",
+        "remediation": null
+      },
+      {
+        "phase": "Resources",
+        "id": "resources",
+        "status": "PASS",
+        "question": "Are the bid AND project timelines feasible, and are the required resources/skills available (or gettable) in time?",
+        "remediation": null
+      },
+      {
+        "phase": "Risk",
+        "id": "risk",
+        "status": "PASS",
+        "question": "Is the overall risk acceptable?",
+        "remediation": null
+      }
+    ]
+  },
+  "win_probability_pct": 59.0,
+  "gate": "CONDITIONAL-GO",
+  "factors_rated": "7/7",
+  "factor_breakdown": [
+    {
+      "factor": "Customer Relations",
+      "rating": 2.0,
+      "weight": 20,
+      "contribution": 8.0
+    },
+    {
+      "factor": "Program Understanding",
+      "rating": 4.0,
+      "weight": 15,
+      "contribution": 12.0
+    },
+    {
+      "factor": "Competition",
+      "rating": 2.0,
+      "weight": 15,
+      "contribution": 6.0
+    },
+    {
+      "factor": "Quality of Past Performance",
+      "rating": 4.0,
+      "weight": 15,
+      "contribution": 12.0
+    },
+    {
+      "factor": "Price",
+      "rating": 3.0,
+      "weight": 15,
+      "contribution": 9.0
+    },
+    {
+      "factor": "Resources Required",
+      "rating": 3.0,
+      "weight": 10,
+      "contribution": 6.0
+    },
+    {
+      "factor": "Strategy to Win",
+      "rating": 3.0,
+      "weight": 10,
+      "contribution": 6.0
+    }
+  ],
+  "compliance_checklist": [
+    "The Contractor shall provide the following categories of services throughout the contract term:",
+    "All services shall be ordered through individual Project Statements of Work (SOW) or Purchase Orders (PO) issued by the Commonwealth under this Master Services Agreement.",
+    "Services shall be available for all facilities listed in Appendix D.",
+    "The Contractor shall provide services across four primary categories as detailed below.",
+    "Services shall align with Commonwealth strategic initiatives including SDN migration, ZTNA implementation, cloud connectivity, and 5G/Wi-Fi 6E deployments.",
+    "The Contractor shall:",
+    "MACR services are requested through Commonwealth ServiceNow platform and shall be delivered on a time-and-materials basis per the Rate Card.",
+    "The Contractor shall provide qualified personnel with appropriate skills and experience to deliver services under this contract.",
+    "Contractor staff shall possess relevant industry certifications and demonstrate proficiency with Commonwealth technology platforms.",
+    "The Contractor shall designate the following Key Personnel:",
+    "Contractor staff assigned to Commonwealth projects shall maintain current industry certifications appropriate to their roles:",
+    "All Contractor personnel requiring access to Commonwealth facilities or systems shall:",
+    "Key Personnel (Program Manager, Network Architect) shall not be substituted without prior written Commonwealth approval.",
+    "The Contractor shall provide 30 days advance notice of anticipated personnel changes and submit resumes and qualifications for proposed replacements.",
+    "Replacement personnel must meet or exceed qualifications of departing staff.",
+    "The Contractor shall demonstrate proficiency and experience with the following technology platforms utilized by the Commonwealth:",
+    "Proposers must register on the Portal and upload complete proposal packages by the deadline.",
+    "Questions regarding this RFP shall be submitted via the Procurement Portal by May 6, 2026, 2:00 PM EDT .",
+    "Proposals shall be organized into the following sections and volumes:",
+    "Rates shall remain firm for initial 12 months",
+    "4.3 Mandatory Proposal Requirements",
+    "Proposals must meet all mandatory requirements to be considered responsive:",
+    "Failure to meet any mandatory requirement may result in proposal rejection.",
+    "Contractor shall respond to SOW requests within 10 business days with:",
+    "Services delivered on time-and-materials basis shall be invoiced monthly with:",
+    "For Project SOWs with fixed-price terms, Contractor shall invoice based on:",
+    "Changes to individual Project SOWs shall follow change control process:",
+    "Contractor shall be compensated for:",
+    "All work products, deliverables, documentation, and intellectual property created under this contract shall be Commonwealth property (\"Work Product\").",
+    "Contractor shall not incorporate third-party proprietary materials into Work Product without Commonwealth approval and proper licensing.",
+    "Contractor shall:",
+    "Contractor shall implement administrative, technical, and physical safeguards protecting Commonwealth information consistent with industry best practices and applicable regulations.",
+    "Contractor shall maintain the following minimum insurance coverage throughout the contract term:",
+    "Commonwealth shall be named as Additional Insured on General Liability and Automobile Liability policies",
+    "Policies shall contain waiver of subrogation in favor of Commonwealth",
+    "Insurance shall be primary and non-contributory",
+    "Certificates of Insurance shall be provided prior to contract execution",
+    "Contractor shall provide 30 days advance notice of policy cancellation or material changes",
+    "Insurance carriers must be rated A.M.",
+    "This contract shall incorporate Commonwealth standard terms and conditions including but not limited to:",
+    "All communications regarding this RFP must be submitted through the Procurement Portal."
+  ],
+  "response_outline": {
+    "from_rfp": [
+      "611 North Office Building",
+      "Section 1: Introduction and Background",
+      "1.1 Purpose and Overview",
+      "1.2 Background",
+      "1.3 Scope of Services",
+      "1.3.1 Network Planning and Design Services",
+      "1.3.2 Site Survey Services",
+      "1.3.3 Implementation and Deployment Services",
+      "1.3.4 Move-Add-Change-Repair (MACR) Services",
+      "1.3.5 Documentation and Knowledge Transfer",
+      "1.4 Facilities and Geographic Scope",
+      "1.5 Contract Structure and Ordering",
+      "1.6 Anticipated Contract Value",
+      "Section 2: Definitions",
+      "Section 3: Technical Requirements and Scope of Work",
+      "3.1 Service Categories",
+      "3.1.1 Network Planning and Design Services",
+      "3.1.2 Site Survey Services",
+      "3.1.3 Implementation and Deployment Services",
+      "3.1.4 Move-Add-Change-Repair (MACR) Services",
+      "Schedule MACR work windows coordinating with facility operations and Commonwealth IT staff",
+      "3.2 Commonwealth Resources and Support",
+      "3.3 Contractor Staffing Requirements",
+      "3.3.1 Key Personnel",
+      "3.3.2 Certifications and Technical Competencies",
+      "3.3.3 Background Checks and Security Clearances",
+      "3.3.4 Personnel Substitution",
+      "3.4 Technology Platforms and Environments",
+      "3.5 Service Level Expectations",
+      "Section 4: Proposal Requirements",
+      "4.1 Proposal Submission Instructions",
+      "4.2 Proposal Content and Organization",
+      "Volume I: Technical Proposal",
+      "Volume II: Cost Proposal",
+      "Volume discount tiers",
+      "Volume III: Compliance Documents",
+      "4.3 Mandatory Proposal Requirements",
+      "Section 5: Evaluation Criteria and Selection Process",
+      "5.1 Evaluation Process Overview",
+      "5.2 Technical Evaluation Criteria"
+    ],
+    "standard_tabs": [
+      "Executive Summary",
+      "Technical Approach / Solution",
+      "Management Approach & Staffing",
+      "Past Performance / References",
+      "Pricing / Cost Proposal",
+      "Compliance Matrix (this checklist)",
+      "Required Forms, Certs & Attachments"
+    ]
+  }
+}

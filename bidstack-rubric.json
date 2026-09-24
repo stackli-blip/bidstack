@@ -1,0 +1,23 @@
+{
+  "name": "BidStack Win-Probability Qualification Rubric",
+  "version": "v1",
+  "source": "Daniel Buchanan's Win Probability Calculator (7 factors) + RFx GNG Matrix thresholds (01_BidStack/Qualification-Framework/*.xlsx). The same weighted-evidence engine as ProposalBrain's fit-engine and evalStack's judge — Rubric's Cube applied to the bid/no-bid decision.",
+  "scale": "0-5 per factor (0 = absent/adverse, 3 = adequate, 5 = strong/decisive)",
+  "thresholds": { "go": 75, "conditional_go": 50, "_note": ">=75 Go - bid; 50-74 Conditional Go - escalate/shape before committing; <50 No-Go - decline." },
+  "factors": [
+    { "id": "customer_relations", "name": "Customer Relations", "weight": 20,
+      "anchor": "Existing relationship / incumbency / shaping access. 5 = incumbent or strong shaping; 3 = some contact; 0 = cold, unknown buyer." },
+    { "id": "program_understanding", "name": "Program Understanding", "weight": 15,
+      "anchor": "Depth of grasp of the requirement, mission, and the evaluation drivers. 5 = we know it cold; 0 = guessing." },
+    { "id": "competition", "name": "Competition", "weight": 15,
+      "anchor": "Our position vs the field. 5 = weak/no competition or we are favored; 0 = crowded or incumbent-locked against us." },
+    { "id": "past_performance", "name": "Quality of Past Performance", "weight": 15,
+      "anchor": "Relevant, recent, highly-rated CPARS / references for THIS scope. 5 = directly on-point; 0 = none relevant." },
+    { "id": "price", "name": "Price", "weight": 15,
+      "anchor": "Price competitiveness at a winning price with viable margin. 5 = we can win profitably; 0 = we cannot be competitive." },
+    { "id": "resources_required", "name": "Resources Required", "weight": 10,
+      "anchor": "Capacity to resource BOTH the pursuit and the contract. 5 = fully resourced; 0 = cannot staff it." },
+    { "id": "strategy_to_win", "name": "Strategy to Win", "weight": 10,
+      "anchor": "A clear, differentiated win strategy + discriminators. 5 = compelling discriminators; 0 = me-too." }
+  ]
+}
