@@ -1,0 +1,27 @@
+{
+  "name": "BidStack Wired-Opportunity Odds Check (14 Indicators)",
+  "version": "v1",
+  "note": "No single indicator proves an opportunity is wired, and very few are truly unwinnable. Treat the count as odds, not certainty. If pursuing an elevated/high count, differentiate categorically rather than mirroring the incumbent.",
+  "answer_format": "{ \"<indicator_id>\": true|false }",
+  "bands": [
+    { "id": "LOW", "min": 0, "max": 2, "guidance": "Normal competitive posture; pursue standard capture and compliance rigor." },
+    { "id": "ELEVATED", "min": 3, "max": 5, "guidance": "Verify incumbent risk, teaming options, and price realism before committing full B&P." },
+    { "id": "HIGH", "min": 6, "max": 14, "guidance": "Heavy structural tilt; consider No-Bid unless you hold a distinct alternative, partner, or low-cost play." }
+  ],
+  "indicators": [
+    { "id": "incumbent_tool_criteria", "label": "Evaluation criteria favor obscure or customer-specific tools only an incumbent holds" },
+    { "id": "bias_prone_criteria", "label": "Heavy weight on easy-to-bias subjective criteria (e.g., risk mitigation, quality) without concrete rubrics" },
+    { "id": "rehire_ban", "label": "Prohibitions against contacting or rehiring incumbent staff" },
+    { "id": "all_staff_key", "label": "Unusual key-personnel labeling requiring full resumes for virtually all bid staff" },
+    { "id": "abnormal_weights", "label": "Evaluation weightings outside the agency's historical norm (e.g., price dropped sharply)" },
+    { "id": "double_counted_criteria", "label": "Multiple criteria penalizing the same factor (e.g., past performance projects must include the named bid staff)" },
+    { "id": "short_inflexible_deadline", "label": "Unusually short, inflexible turnaround suggesting an expected bidder had advance notice" },
+    { "id": "incumbent_ambiguity", "label": "Undefined scope, custom software, or deliverables referencing undocumented internal SOPs" },
+    { "id": "overwhelming_detail", "label": "Exhaustive, fragmented detail that overwhelms non-incumbent responders" },
+    { "id": "impossible_page_limit", "label": "Page limits too tight to answer every clause, favoring whoever knows what can be trimmed" },
+    { "id": "blind_fixed_price", "label": "Fixed-price structure without enough volume or effort data to estimate hours reliably" },
+    { "id": "brief_evasive_qa", "label": "Unusually brief or non-responsive Q&A answers to material clarifying questions" },
+    { "id": "late_bulk_qa", "label": "Lengthy Q&A answers released at the last minute with no deadline extension" },
+    { "id": "unmappable_processes", "label": "Required workflows referenced in the solicitation that cannot be mapped without insider access" }
+  ]
+}

@@ -28,10 +28,16 @@ except Exception: pass
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_RUBRIC = os.path.join(HERE, "bidstack-rubric.json")
 DEFAULT_GATE   = os.path.join(HERE, "bidstack-gate.json")
+DEFAULT_WIRED  = os.path.join(HERE, "bidstack-wired-check.json")
+DEFAULT_PROFILE = os.path.join(HERE, "bidstack-rfp-profile.json")
+VALID_STAGES = ("lead_id", "qual", "intel", "post_rfp")
 
 # mandatory-requirement cues for the compliance scan (case-insensitive, word-boundary)
 _MANDATORY = re.compile(r"\b(shall|must|is required to|are required to|required to|mandatory|at a minimum|"
                         r"the (?:offeror|vendor|contractor|bidder) (?:shall|must|will))\b", re.I)
+_MANDATORY_EXT = re.compile(r"\b(shall|must|will|should|cdrl|is required to|are required to|required to|mandatory|"
+                            r"at a minimum|the (?:offeror|vendor|contractor|bidder) (?:shall|must|will|should))\b", re.I)
+_REF_PAT = re.compile(r"\b(?:Section\s+|PWS\s+|SOW\s+|CDRL\s+)?([LMCHB]\.\d+(?:\.\d+)*|[A-Z]\d{3})\b", re.I)
 _STD_TABS = ["Executive Summary", "Technical Approach / Solution", "Management Approach & Staffing",
              "Past Performance / References", "Pricing / Cost Proposal", "Compliance Matrix (this checklist)",
              "Required Forms, Certs & Attachments"]
@@ -111,6 +117,105 @@ def extract_compliance(rfp_text):
     return items
 
 
+def extract_compliance_extended(rfp_text):
+    """Extended full-quote compliance matrix rows: captures shall/must/will/should/CDRL and
+    preserves section references (e.g., L.4.3, M.2.1, PWS C.5.2, CDRL A003) without summarizing."""
+    raw = re.split(r"(?<=[.?!])\s+|\n+", rfp_text)
+    seen, rows = set(), []
+    for s in raw:
+        t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s)).strip(" -*\t")
+        if len(t) < 12 or len(t) > 600:
+            continue
+        m = _MANDATORY_EXT.search(t)
+        if not m:
+            continue
+        key = t.lower()[:140]
+        if key in seen:
+            continue
+        seen.add(key)
+        refs = sorted(set(r.upper() for r in _REF_PAT.findall(t)))
+        rows.append({
+            "id": f"C{len(rows) + 1}",
+            "ref": ", ".join(refs) if refs else "",
+            "cue": m.group(1).lower(),
+            "text": t,
+            "owner": "",
+            "status": "GAP: unreviewed",
+        })
+    return rows
+
+
+def evaluate_economics(bid_cost, est_profit, win_probability_pct=None):
+    """Implements Bids x Cost < Profit x Wins -> breakeven win probability = bid_cost / est_profit."""
+    bid_cost = float(bid_cost)
+    est_profit = float(est_profit)
+    breakeven = round((bid_cost / est_profit) * 100.0, 1) if est_profit > 0 else None
+    ev = None
+    viable = None
+    if win_probability_pct is not None and est_profit > 0:
+        ev = round(est_profit * (float(win_probability_pct) / 100.0) - bid_cost, 2)
+        viable = ev > 0
+    return {
+        "bid_cost_usd": round(bid_cost, 2),
+        "est_profit_usd": round(est_profit, 2),
+        "breakeven_pwin_pct": breakeven,
+        "expected_net_usd_at_score": ev,
+        "viable_at_score": viable,
+    }
+
+
+def evaluate_stage(stage, gate_decision=None):
+    """Continuum reminder: pre-RFP reviews can decline with certainty, never issue a final GO before RFP release."""
+    st = str(stage).strip().lower()
+    if st not in VALID_STAGES:
+        raise ValueError(f"invalid stage {stage!r}; expected one of {VALID_STAGES}")
+    if st == "post_rfp":
+        note = "Post-RFP final gate: solicitation terms, clauses, and pricing risk are visible."
+    else:
+        note = ("Pre-RFP readiness gate: a NO-GO can be final now, but a GO remains provisional "
+                "until the actual RFP is released and mandatory terms are checked.")
+    return {"stage": st, "final_bid_allowed": (st == "post_rfp"), "gate_at_stage": gate_decision, "note": note}
+
+
+def evaluate_wired(wired_def, answers):
+    """14-indicator structural tilt check: outputs LOW (0-2) / ELEVATED (3-5) / HIGH (6+) count and guidance."""
+    triggered = []
+    for ind in wired_def["indicators"]:
+        if bool(answers.get(ind["id"], False)):
+            triggered.append({"id": ind["id"], "label": ind["label"]})
+    cnt = len(triggered)
+    level, guidance = "LOW", ""
+    for b in wired_def["bands"]:
+        if b["min"] <= cnt <= b["max"]:
+            level, guidance = b["id"], b["guidance"]
+            break
+    return {
+        "name": wired_def["name"],
+        "count": cnt,
+        "total": len(wired_def["indicators"]),
+        "level": level,
+        "guidance": guidance,
+        "triggered": triggered,
+    }
+
+
+def evaluate_rfp_profile(profile_def, answers):
+    """7-modifier solicitation context profile -> reuse-safety classification."""
+    flags = {m["id"]: bool(answers.get(m["id"], False)) for m in profile_def["modifiers"]}
+    if not flags.get("has_rfp") or not flags.get("written_criteria"):
+        verdict = "CUSTOM-DRAFT-REQUIRED"
+    elif flags.get("consistent_rfps"):
+        verdict = "SAFE-FOR-REUSE"
+    else:
+        verdict = "CONTEXT-SPLIT-REQUIRED"
+    return {
+        "name": profile_def["name"],
+        "reuse_verdict": verdict,
+        "guidance": profile_def["reuse_guidance_rules"][verdict],
+        "flags": flags,
+    }
+
+
 _SECT = re.compile(r"^(SECTION|ARTICLE|TAB|PART|APPENDIX|ATTACHMENT|EXHIBIT|SCHEDULE|VOLUME)\b", re.I)
 
 def build_outline(rfp_text):
@@ -136,7 +241,9 @@ def build_outline(rfp_text):
     return rfp_sections[:40]
 
 
-def qualify(rubric, ratings, rfp_text, rfp_name, gate_def=None, gate_answers=None):
+def qualify(rubric, ratings, rfp_text, rfp_name, gate_def=None, gate_answers=None,
+            bid_cost=None, est_profit=None, stage=None, wired_def=None, wired_answers=None,
+            profile_def=None, profile_answers=None, extended_compliance=False):
     report = {"rfp": rfp_name, "rubric": rubric["name"]}
     # 1. Pre-qualification GATE (screen) runs first — a DISQUALIFIED opportunity should not be pursued even if
     #    it could score well on the remaining (nice-to-have) factors.
@@ -145,13 +252,29 @@ def qualify(rubric, ratings, rfp_text, rfp_name, gate_def=None, gate_answers=Non
         report["prequalification_gate"] = {"name": gate_def["name"], "verdict": verdict,
                                             "override_review": override, "phases": phase_results}
     # 2. Weighted Win-Probability score
+    win_prob = None
+    gate_label = None
     if ratings:
         pct, breakdown, gate, n_rated, n_factors = score_opportunity(rubric, ratings)
+        win_prob, gate_label = pct, gate
         report["win_probability_pct"] = pct
         report["gate"] = gate
         report["factors_rated"] = f"{n_rated}/{n_factors}"
         report["factor_breakdown"] = breakdown
-    report["compliance_checklist"] = extract_compliance(rfp_text) if rfp_text else []
+    # 3. Optional continuum stage, economics, wired check, and reuse-safety profile
+    if stage is not None:
+        report["pursuit_stage"] = evaluate_stage(stage, gate_label)
+    if bid_cost is not None and est_profit is not None:
+        report["bid_economics"] = evaluate_economics(bid_cost, est_profit, win_prob)
+    if wired_def is not None and wired_answers is not None:
+        report["wired_check"] = evaluate_wired(wired_def, wired_answers)
+    if profile_def is not None and profile_answers is not None:
+        report["rfp_profile"] = evaluate_rfp_profile(profile_def, profile_answers)
+    if extended_compliance:
+        report["compliance_matrix_extended"] = extract_compliance_extended(rfp_text) if rfp_text else []
+        report["compliance_checklist"] = [r["text"] for r in report["compliance_matrix_extended"]]
+    else:
+        report["compliance_checklist"] = extract_compliance(rfp_text) if rfp_text else []
     report["response_outline"] = {"from_rfp": build_outline(rfp_text) if rfp_text else [], "standard_tabs": _STD_TABS}
     return report
 
@@ -173,9 +296,40 @@ def to_markdown(rep):
         for b in rep["factor_breakdown"]:
             md.append(f"| {b['factor']} | {b['rating'] if b['rating'] is not None else 'NOT RATED'} | {b['weight']} | {b['contribution']} |")
         md.append("")
-    md += [f"## Compliance Checklist ({len(rep['compliance_checklist'])} mandatory items auto-extracted)", ""]
-    for i, c in enumerate(rep["compliance_checklist"], 1):
-        md.append(f"- [ ] **C{i}.** {c}")
+    if "pursuit_stage" in rep:
+        ps = rep["pursuit_stage"]
+        md += [f"## Pursuit Stage: `{ps['stage']}` (final bid allowed: {ps['final_bid_allowed']})", "", ps["note"], ""]
+    if "bid_economics" in rep:
+        ec = rep["bid_economics"]
+        ev_str = f"${ec['expected_net_usd_at_score']:,.0f} (viable: {ec['viable_at_score']})" if ec["expected_net_usd_at_score"] is not None else "n/a (no score)"
+        md += [
+            "## Bid Economics (Bids x Cost < Profit x Wins)", "",
+            f"- **Estimated Bid Cost:** ${ec['bid_cost_usd']:,.0f}",
+            f"- **Estimated Profit if Won:** ${ec['est_profit_usd']:,.0f}",
+            f"- **Break-Even Win Probability:** {ec['breakeven_pwin_pct']}%" if ec["breakeven_pwin_pct"] is not None else "- **Break-Even Win Probability:** n/a",
+            f"- **Expected Net Value at Score:** {ev_str}", "",
+        ]
+    if "wired_check" in rep:
+        wc = rep["wired_check"]
+        md += [f"## Wired-Opportunity Risk: {wc['level']} ({wc['count']}/{wc['total']} indicators)", "", wc["guidance"], ""]
+        for t in wc["triggered"]:
+            md.append(f"- [x] `{t['id']}`: {t['label']}")
+        if wc["triggered"]:
+            md.append("")
+    if "rfp_profile" in rep:
+        rp = rep["rfp_profile"]
+        md += [f"## Solicitation Reuse Profile: {rp['reuse_verdict']}", "", rp["guidance"], ""]
+    if "compliance_matrix_extended" in rep:
+        rows = rep["compliance_matrix_extended"]
+        md += [f"## Full-Quote Compliance Matrix ({len(rows)} rows, extended cues)", "",
+               "| ID | Ref | Cue | Requirement (verbatim) | Owner | Status |", "|---|---|---|---|---|---|"]
+        for r in rows:
+            safe_txt = r["text"].replace("|", "/")
+            md.append(f"| {r['id']} | {r['ref']} | `{r['cue']}` | {safe_txt} | {r['owner']} | {r['status']} |")
+    else:
+        md += [f"## Compliance Checklist ({len(rep['compliance_checklist'])} mandatory items auto-extracted)", ""]
+        for i, c in enumerate(rep["compliance_checklist"], 1):
+            md.append(f"- [ ] **C{i}.** {c}")
     md += ["", "## First-Pass Response Outline", "", "**From the RFP's own structure:**"]
     for s in rep["response_outline"]["from_rfp"]:
         md.append(f"- {s}")
@@ -217,9 +371,33 @@ def _selftest():
     if run_gate(gate_def, ga_ovr)[0] != "MGMT-OVERRIDE-REVIEW": print("FAIL gate override"); ok = False
     rep_g = qualify(rubric, ratings, rfp, "selftest-rfp", gate_def, ga_pass)
     if rep_g.get("prequalification_gate", {}).get("verdict") != "QUALIFIED": print("FAIL gate integration"); ok = False
+    # B1 economics & stage tests
+    ec = evaluate_economics(25_000, 100_000, 76.0)
+    if ec["breakeven_pwin_pct"] != 25.0 or ec["viable_at_score"] is not True:
+        print(f"FAIL economics: {ec}"); ok = False
+    st_pre = evaluate_stage("intel", "GO")
+    if st_pre["final_bid_allowed"] is not False:
+        print(f"FAIL stage pre-RFP: {st_pre}"); ok = False
+    # B2 wired-RFP 14-indicator tests
+    wired_def = load_rubric(DEFAULT_WIRED)
+    if len(wired_def["indicators"]) != 14:
+        print(f"FAIL wired count: {len(wired_def['indicators'])}"); ok = False
+    wc = evaluate_wired(wired_def, {"rehire_ban": True, "abnormal_weights": True, "late_bulk_qa": True})
+    if wc["level"] != "ELEVATED" or wc["count"] != 3:
+        print(f"FAIL wired band: {wc}"); ok = False
+    # B3 extended compliance & 7-modifier RFP profile tests
+    prof_def = load_rubric(DEFAULT_PROFILE)
+    if len(prof_def["modifiers"]) != 7:
+        print(f"FAIL profile count: {len(prof_def['modifiers'])}"); ok = False
+    rp = evaluate_rfp_profile(prof_def, {"has_rfp": True, "written_criteria": True, "consistent_rfps": False})
+    if rp["reuse_verdict"] != "CONTEXT-SPLIT-REQUIRED":
+        print(f"FAIL profile verdict: {rp}"); ok = False
+    ext = extract_compliance_extended("Under L.4.3 and PWS C.5.2, the Contractor shall deliver Transition Plan (CDRL A003) in 60 days.")
+    if not ext or "L.4.3" not in ext[0]["ref"] or "C.5.2" not in ext[0]["ref"]:
+        print(f"FAIL extended compliance: {ext}"); ok = False
     print(f"SELFTEST {'PASS' if ok else 'FAIL'}  (score {rep['win_probability_pct']}% -> {rep['gate']}; "
           f"{len(comp)} compliance items; {len(rep['response_outline']['from_rfp'])} outline sections; "
-          f"gate all-pass -> {run_gate(gate_def, ga_pass)[0]})")
+          f"gate={run_gate(gate_def, ga_pass)[0]}; breakeven={ec['breakeven_pwin_pct']}%; wired={wc['level']}; profile={rp['reuse_verdict']})")
     return 0 if ok else 1
 
 
@@ -231,6 +409,14 @@ def main():
     ap.add_argument("--rubric", default=DEFAULT_RUBRIC)
     ap.add_argument("--gate", help="JSON file of gate answers -> runs the 7-phase pre-qualification screen")
     ap.add_argument("--gate-def", default=DEFAULT_GATE, help="gate definition (default bidstack-gate.json)")
+    ap.add_argument("--bid-cost", type=float, help="estimated bid/pursuit cost in USD (optional)")
+    ap.add_argument("--est-profit", type=float, help="estimated profit if won in USD (optional)")
+    ap.add_argument("--stage", choices=VALID_STAGES, help="pursuit continuum stage (optional)")
+    ap.add_argument("--wired", help="JSON file of 14 wired-indicator booleans (optional)")
+    ap.add_argument("--wired-def", default=DEFAULT_WIRED)
+    ap.add_argument("--rfp-profile", help="JSON file of 7 solicitation context booleans (optional)")
+    ap.add_argument("--profile-def", default=DEFAULT_PROFILE)
+    ap.add_argument("--extended-compliance", action="store_true", help="full-quote matrix with will/should/CDRL & section refs")
     ap.add_argument("--out", default=HERE, help="output dir for the qualification report")
     args = ap.parse_args()
     if args.selftest:
@@ -244,8 +430,18 @@ def main():
     ratings = json.load(open(args.ratings, encoding="utf-8")) if args.ratings else None
     gate_def = load_rubric(args.gate_def) if args.gate else None
     gate_answers = json.load(open(args.gate, encoding="utf-8")) if args.gate else None
+    wired_def = load_rubric(args.wired_def) if args.wired else None
+    wired_answers = json.load(open(args.wired, encoding="utf-8")) if args.wired else None
+    profile_def = load_rubric(args.profile_def) if args.rfp_profile else None
+    profile_answers = json.load(open(args.rfp_profile, encoding="utf-8")) if args.rfp_profile else None
     name = os.path.splitext(os.path.basename(args.rfp))[0]
-    rep = qualify(rubric, ratings, rfp_text, name, gate_def, gate_answers)
+    rep = qualify(
+        rubric, ratings, rfp_text, name, gate_def, gate_answers,
+        bid_cost=args.bid_cost, est_profit=args.est_profit, stage=args.stage,
+        wired_def=wired_def, wired_answers=wired_answers,
+        profile_def=profile_def, profile_answers=profile_answers,
+        extended_compliance=args.extended_compliance,
+    )
     base = os.path.join(args.out, f"bidstack-qual-{re.sub(r'[^A-Za-z0-9]+','-',name)[:60]}")
     json.dump(rep, open(base + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     open(base + ".md", "w", encoding="utf-8").write(to_markdown(rep))

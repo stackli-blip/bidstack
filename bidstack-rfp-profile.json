@@ -1,0 +1,20 @@
+{
+  "name": "BidStack Solicitation Context & Reuse-Safety Profile (7 Modifiers)",
+  "version": "v1",
+  "note": "Similar RFPs are not the same RFP. Reusing past proposal text without accounting for context differences creates slow edits and lower win rates.",
+  "answer_format": "{ \"<modifier_id>\": true|false }",
+  "modifiers": [
+    { "id": "written_criteria", "label": "Solicitation provides written instructions, evaluation criteria, and statement of work" },
+    { "id": "mandatory_compliance", "label": "Strict mandatory compliance is enforced (missed 'shall' can disqualify)" },
+    { "id": "alternatives_allowed", "label": "Alternatives or innovative options are permitted alongside baseline compliance" },
+    { "id": "direct_comms", "label": "Direct pre-RFP communication with end users is permitted" },
+    { "id": "formal_eval", "label": "Evaluation follows a formal, documented scoring process" },
+    { "id": "has_rfp", "label": "Buyer issued a formal written RFP (vs informal request for proposal)" },
+    { "id": "consistent_rfps", "label": "Recurring RFPs ask for the same offering in the same order with consistent evaluation criteria" }
+  ],
+  "reuse_guidance_rules": {
+    "SAFE-FOR-REUSE": "consistent_rfps is true and formal_eval/mandatory_compliance are documented: maintain a small, variable-tagged content library with placeholder checks.",
+    "CONTEXT-SPLIT-REQUIRED": "consistent_rfps is false while written_criteria is true: strip prior customer context into [*Variable*] placeholders and use question/topic cookbooks rather than raw paste.",
+    "CUSTOM-DRAFT-REQUIRED": "written_criteria is false or has_rfp is false: treat prior proposals as structural inspiration only; draft customer-specific narrative around validated discovery insights."
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "BidStack Post-Award Debrief Template (27 Questions, Win or Lose)",
+  "version": "v1",
+  "note": "Request a debrief whether you win or lose. State clearly that you are seeking improvement feedback (not threatening a protest) so reviewers stay candid. Feed recurring loss conditions back into bidstack-rubric.json weights quarterly.",
+  "sections": [
+    {
+      "id": "basic",
+      "title": "Basic Outcome Questions",
+      "questions": [
+        "Who won the award?",
+        "How many total bids were received?",
+        "What was our overall score or rating?",
+        "Was our score closer to the top or closer to the bottom?",
+        "What was the winner's score or rating?",
+        "Did the winner submit the lowest price?",
+        "Did the winner earn a higher score on technical evaluation factors?"
+      ]
+    },
+    {
+      "id": "price_loss",
+      "title": "If Price Was a Major Factor and We Lost",
+      "questions": [
+        "Did we score higher or lower than the winner on technical factors?",
+        "Did we scope the level of effort (headcount/hours) appropriately?",
+        "Was the skill level of our proposed staffing priced too high?",
+        "Did the winner propose more or fewer staff/hours, and by roughly how much?"
+      ]
+    },
+    {
+      "id": "tech_higher_lost",
+      "title": "If We Scored Higher Technically but Lost",
+      "questions": [
+        "Did our higher technical approach push our price out of best-value range?",
+        "At the winner's price, would our proposal have represented the best value?"
+      ]
+    },
+    {
+      "id": "tech_lower",
+      "title": "If We Scored Lower Technically",
+      "questions": [
+        "How did our staffing and key personnel score?",
+        "How did our technical understanding and approach score?",
+        "How did our past performance score?",
+        "Did we trigger any compliance issues, omissions, or weaknesses?"
+      ]
+    },
+    {
+      "id": "incumbent_won",
+      "title": "If the Incumbent Won",
+      "questions": [
+        "Did the incumbent score higher on technical evaluation factors?",
+        "Did the incumbent score higher on relevant experience?",
+        "Would a clearer incumbent-staff retention plan have improved our score?"
+      ]
+    },
+    {
+      "id": "misc",
+      "title": "Presentation, Navigation & General Feedback",
+      "questions": [
+        "How did our presentation and appearance compare with competitors?",
+        "What most differentiated us from the other bids?",
+        "Was our proposal easy to navigate, search, and score?",
+        "Did evaluators find our graphic/visual quality better, worse, or about the same?",
+        "Did any section contain unsubstantiated claims or unnecessary filler?",
+        "Were specific timelines, quantities, and proof points concrete enough to verify?",
+        "What is the single most useful improvement you would recommend for future bids?"
+      ]
+    }
+  ]
+}

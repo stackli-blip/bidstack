@@ -12,7 +12,14 @@ bid decision in order, then extracts what the response will have to comply with.
    customer relations (20), program understanding, competition, past performance and price (15 each), resources
    required and strategy to win (10 each). 75 or more is Go, 50 to 74 Conditional Go, under 50 No-Go.
 3. **Compliance checklist and outline.** Every shall, must and required clause in the solicitation, and a
-   first-pass response outline.
+   first-pass response outline. Pass `--extended-compliance` for a full-quote compliance matrix capturing
+   `will`/`should`/`CDRL` cues and section references (`L.x`/`M.x`/`C.x`/`PWS`) with owner/status columns.
+4. **Optional v1.1 diagnostics (all additive, backwards-compatible).**
+   - **Bid economics & continuum stage:** `--bid-cost`, `--est-profit`, and `--stage` (`lead_id|qual|intel|post_rfp`) compute break-even win probability (`bid_cost / est_profit`) and flag provisional pre-RFP verdicts.
+   - **Wired-opportunity odds check (`bidstack-wired-check.json`):** `--wired <answers.json>` scores 14 structural-tilt indicators (`LOW 0-2 / ELEVATED 3-5 / HIGH 6+`).
+   - **Solicitation reuse-safety profile (`bidstack-rfp-profile.json`):** `--rfp-profile <profile.json>` flags whether reuse is safe (`SAFE-FOR-REUSE / CONTEXT-SPLIT-REQUIRED / CUSTOM-DRAFT-REQUIRED`).
+   - **Post-award debrief & calibration (`bidstack_debrief.py` + `bidstack-debrief-template.json`):** 27 debrief questions (win or lose) logged to JSONL, summarizing calibration gap and the top 2 recurring conditions across the last 20 losses.
+   - **Dual-view pipeline report (`bidstack_pipeline.py`):** groups opportunities by Readiness Stage AND Due-Date Quarter showing both count and dollar value (plus concentration warning if one pursuit holds >=50% of dollars).
 
 The gate and the score are deterministic. The judgment stays with the bid manager, who supplies the ratings and gate
 answers; the tool makes the decision explicit, repeatable and auditable.
@@ -21,6 +28,8 @@ answers; the tool makes the decision explicit, repeatable and auditable.
 
 ```
 python bidstack_qualify.py --selftest
+python bidstack_debrief.py --selftest
+python bidstack_pipeline.py --selftest
 python bidstack_qualify.py --rfp examples/commonwealth-of-pa-rfp.html --ratings examples/ratings.json --gate examples/gate-answers.json --out examples
 ```
 
