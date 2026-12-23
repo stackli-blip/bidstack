@@ -88,14 +88,19 @@ def summarize(rows, window=20):
     calibration_gap = round(avg_pred - win_rate, 1) if (avg_pred is not None and win_rate is not None) else None
 
     # Last N losses -> top recurring conditions to turn into Go/No-Go rubric checks
+    # Also track unlogged loss reasons explicitly so blind spots stay visible (v1.3).
     recent_losses = losses[-window:] if window > 0 else losses
     counts = collections.Counter()
+    unlogged_losses = 0
     for r in recent_losses:
         tags = set(t.strip().lower() for t in (r.get("loss_conditions") or []) if str(t).strip())
-        if r.get("primary_loss_reason"):
+        if r.get("primary_loss_reason") and str(r["primary_loss_reason"]).strip():
             tags.add(str(r["primary_loss_reason"]).strip().lower())
+        if not tags:
+            unlogged_losses += 1
         for t in tags:
             counts[t] += 1
+    unlogged_loss_pct = round(unlogged_losses / len(recent_losses) * 100.0, 1) if recent_losses else None
     top2 = [{"condition": k, "count": v, "share_of_window_pct": round(v / len(recent_losses) * 100.0, 1)}
             for k, v in counts.most_common(2)] if recent_losses else []
 
@@ -114,6 +119,8 @@ def summarize(rows, window=20):
         "avg_predicted_pct": avg_pred,
         "calibration_gap_pts": calibration_gap,
         "loss_window_size": len(recent_losses),
+        "unlogged_losses": unlogged_losses,
+        "unlogged_loss_pct": unlogged_loss_pct,
         "top_2_loss_conditions": top2,
         "by_predicted_gate": by_gate,
     }
@@ -127,6 +134,7 @@ def to_markdown(summary):
         f"- **Actual Win Rate:** {summary['win_rate_pct']}%" if summary["win_rate_pct"] is not None else "- **Actual Win Rate:** n/a",
         f"- **Avg Predicted Win Prob:** {summary['avg_predicted_pct']}%" if summary["avg_predicted_pct"] is not None else "- **Avg Predicted Win Prob:** n/a",
         f"- **Calibration Gap (Predicted - Actual):** {summary['calibration_gap_pts']:+.1f} pts" if summary["calibration_gap_pts"] is not None else "- **Calibration Gap:** n/a",
+        f"- **Unlogged Loss Reasons (Last {summary['loss_window_size']} Losses):** {summary['unlogged_losses']} ({summary['unlogged_loss_pct']}%)" if summary["unlogged_loss_pct"] is not None else "- **Unlogged Loss Reasons:** n/a",
         "",
         f"## Top 2 Recurring Loss Conditions (Last {summary['loss_window_size']} Losses)",
         "",
@@ -160,20 +168,23 @@ def _selftest():
              "loss_conditions": ["no_pre_rfp_access", "vague_timelines"]},
             {"bid_id": "B4", "outcome": "loss", "predicted_pct": 76, "predicted_gate": "GO",
              "loss_conditions": ["no_pre_rfp_access", "price_high"]},
+            {"bid_id": "B5", "outcome": "loss", "predicted_pct": 52, "predicted_gate": "CONDITIONAL-GO"},
         ]
         for s in sample:
             append_entry(lp, s)
         sm = summarize(load_ledger(lp), window=20)
         ok = (
             sm["wins"] == 1
-            and sm["losses"] == 3
-            and sm["win_rate_pct"] == 25.0
+            and sm["losses"] == 4
+            and sm["win_rate_pct"] == 20.0
+            and sm["unlogged_losses"] == 1
+            and sm["unlogged_loss_pct"] == 25.0
             and sm["top_2_loss_conditions"][0]["condition"] == "no_pre_rfp_access"
             and sm["top_2_loss_conditions"][0]["count"] == 3
             and sm["top_2_loss_conditions"][1]["condition"] == "price_high"
             and sm["by_predicted_gate"]["GO"]["win_rate_pct"] == 50.0
         )
-        print(f"SELFTEST {'PASS' if ok else 'FAIL'}  (template={nq} Qs; win_rate={sm['win_rate_pct']}%; top1={sm['top_2_loss_conditions'][0]['condition']} x{sm['top_2_loss_conditions'][0]['count']})")
+        print(f"SELFTEST {'PASS' if ok else 'FAIL'}  (template={nq} Qs; win_rate={sm['win_rate_pct']}%; unlogged={sm['unlogged_loss_pct']}%; top1={sm['top_2_loss_conditions'][0]['condition']} x{sm['top_2_loss_conditions'][0]['count']})")
         return 0 if ok else 1
 
 

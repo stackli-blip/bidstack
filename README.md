@@ -20,6 +20,14 @@ bid decision in order, then extracts what the response will have to comply with.
    - **Solicitation reuse-safety profile (`bidstack-rfp-profile.json`):** `--rfp-profile <profile.json>` flags whether reuse is safe (`SAFE-FOR-REUSE / CONTEXT-SPLIT-REQUIRED / CUSTOM-DRAFT-REQUIRED`).
    - **Post-award debrief & calibration (`bidstack_debrief.py` + `bidstack-debrief-template.json`):** 27 debrief questions (win or lose) logged to JSONL, summarizing calibration gap and the top 2 recurring conditions across the last 20 losses.
    - **Dual-view pipeline report (`bidstack_pipeline.py`):** groups opportunities by Readiness Stage AND Due-Date Quarter showing both count and dollar value (plus concentration warning if one pursuit holds >=50% of dollars).
+5. **Optional v1.2 operational routing (all additive, backwards-compatible).**
+   - **Support-tier recommender:** `--days-to-due`, `--gen-ai-clause`, and `--non-binding` route pursuits to `FULL`, `LIMITED`, `QA_SELF_SERVE`, or `NO_SUPPORT_NO_BID`, flagging `<10`-day overrides and keeping internal revenue cutoffs private.
+   - **Multi-tenant SaaS red-flag taxonomy (`bidstack-saas-redflags.json`):** `--saas-clauses <answers.json>` maps 25 standard clause archetypes across 5 reusable buckets (Personnel, Not-SaaS, Tailored Security, Legal/Contractual, Not Offered).
+   - **Past-bid library tags (`bidstack-library-tags.json`):** reusable boolean flags plus a staggered renewal-cadence schema.
+6. **Optional v1.3 logged-evidence & calibration hygiene (all additive, backwards-compatible).**
+   - **Binary logged-evidence pre-RFx check:** `--pre-rfx-logged yes|no` and `--core-fit yes|no` replace subjective readiness claims with explicit boolean gates; `--core-fit no` triggers a `-90` kill-weight override review. Pass `--partner-bid` to attach the public-assets-only No-Bid partner boundary and the 7-item technical/SE review checklist.
+   - **Unlogged loss-reason tracking (`bidstack_debrief.py`):** reports `unlogged_losses` and `unlogged_loss_pct` across the recent loss window so missing post-mortem reasons stay visible rather than disappearing from calibration.
+   - **Clean compliance-matrix reminder:** `--extended-compliance` notes that compliant standard rows stay uncluttered when evaluators request comments on exceptions only.
 
 The gate and the score are deterministic. The judgment stays with the bid manager, who supplies the ratings and gate
 answers; the tool makes the decision explicit, repeatable and auditable.

@@ -289,11 +289,54 @@ def evaluate_saas_redflags(saas_def, answers):
     }
 
 
+def evaluate_pre_rfx_evidence(pre_rfx_logged=None, core_fit_ootb=None, partner_bid=False):
+    """Binary logged-evidence pre-RFx readiness check (v1.3 clean-room pattern).
+
+    Replaces subjective pre-RFx readiness claims with explicit boolean checks tied to
+    logged CRM activity and out-of-the-box product fit. A non-fit triggers a -90 hard
+    kill-weight review flag; declining/No-Bid partner bids are capped at public assets.
+    """
+    kill_weight = 0
+    flags = []
+    status = "PASS"
+    if pre_rfx_logged is False:
+        flags.append("NO-LOGGED-PRE-RFX-ENGAGEMENT: no recent discovery/demo recorded on the opportunity.")
+        status = "CAUTION"
+    if core_fit_ootb is False:
+        kill_weight = -90
+        flags.append("NON-FIT-BLOCKER (-90 kill-weight): core requirements exceed out-of-the-box scope; leadership override required.")
+        status = "OVERRIDE-REQUIRED"
+    partner_rule = (
+        "No-Bid partner boundary: eligible partners may proceed using publicly available approved assets only "
+        "(no internal bid-team support, no extra reseller discount)."
+        if partner_bid else None
+    )
+    return {
+        "status": status,
+        "pre_rfx_logged": pre_rfx_logged,
+        "core_fit_ootb": core_fit_ootb,
+        "kill_weight": kill_weight,
+        "partner_bid": bool(partner_bid),
+        "partner_rule": partner_rule,
+        "flags": flags,
+        "se_review_checklist": [
+            "SE scorecard",
+            "Solution fit %",
+            "Initial BOM",
+            "Specialist support needed",
+            "Estimated effort",
+            "Red flags",
+            "Proceed recommendation",
+        ],
+    }
+
+
 def qualify(rubric, ratings, rfp_text, rfp_name, gate_def=None, gate_answers=None,
             bid_cost=None, est_profit=None, stage=None, wired_def=None, wired_answers=None,
             profile_def=None, profile_answers=None, extended_compliance=False,
             days_to_due=None, gen_ai_clause=False, binding=True,
-            saas_def=None, saas_answers=None):
+            saas_def=None, saas_answers=None,
+            pre_rfx_logged=None, core_fit_ootb=None, partner_bid=False):
     report = {"rfp": rfp_name, "rubric": rubric["name"]}
     # 1. Pre-qualification GATE (screen) runs first — a DISQUALIFIED opportunity should not be pursued even if
     #    it could score well on the remaining (nice-to-have) factors.
@@ -324,6 +367,12 @@ def qualify(rubric, ratings, rfp_text, rfp_name, gate_def=None, gate_answers=Non
         report["support_tier"] = evaluate_support_tier(win_prob, days_to_due=days_to_due, binding=binding, gen_ai_clause=gen_ai_clause)
     if saas_def is not None and saas_answers is not None:
         report["saas_redflags"] = evaluate_saas_redflags(saas_def, saas_answers)
+    if pre_rfx_logged is not None or core_fit_ootb is not None or partner_bid:
+        report["pre_rfx_evidence"] = evaluate_pre_rfx_evidence(
+            pre_rfx_logged=pre_rfx_logged,
+            core_fit_ootb=core_fit_ootb,
+            partner_bid=partner_bid,
+        )
     if extended_compliance:
         report["compliance_matrix_extended"] = extract_compliance_extended(rfp_text) if rfp_text else []
         report["compliance_checklist"] = [r["text"] for r in report["compliance_matrix_extended"]]
@@ -386,9 +435,20 @@ def to_markdown(rep):
             md.append(f"- [x] `{t['id']}` ({t['bucket']}): {t['label']} -> {t['guidance']}")
         if sr["triggered"]:
             md.append("")
+    if "pre_rfx_evidence" in rep:
+        pe = rep["pre_rfx_evidence"]
+        md += [f"## Pre-RFx Logged Evidence Check: `{pe['status']}` (kill-weight: {pe['kill_weight']})", ""]
+        md.append(f"- **Logged pre-RFx discovery/demo:** {pe['pre_rfx_logged']}")
+        md.append(f"- **Core requirements fit out of the box:** {pe['core_fit_ootb']}")
+        for fl in pe["flags"]:
+            md.append(f"- [!] {fl}")
+        if pe["partner_rule"]:
+            md.append(f"- _{pe['partner_rule']}_")
+        md += [f"- **Technical/SE Review Tab items ({len(pe['se_review_checklist'])}):** " + ", ".join(pe["se_review_checklist"]), ""]
     if "compliance_matrix_extended" in rep:
         rows = rep["compliance_matrix_extended"]
         md += [f"## Full-Quote Compliance Matrix ({len(rows)} rows, extended cues)", "",
+               "_Note: if buyer instructions request comments only on exceptions/customizations, leave compliant standard rows uncluttered._", "",
                "| ID | Ref | Cue | Requirement (verbatim) | Owner | Status |", "|---|---|---|---|---|---|"]
         for r in rows:
             safe_txt = r["text"].replace("|", "/")
@@ -473,10 +533,17 @@ def _selftest():
     sr = evaluate_saas_redflags(saas_def, {"source_code_escrow": True, "gen_ai_disclosure": True})
     if len(saas_def["clauses"]) != 25 or sr["triggered_count"] != 2:
         print(f"FAIL saas_redflags: total={len(saas_def['clauses'])} trig={sr['triggered_count']}"); ok = False
+    # v1.3 binary logged-evidence pre-RFx & non-fit kill-weight tests
+    pe_bad = evaluate_pre_rfx_evidence(pre_rfx_logged=False, core_fit_ootb=False, partner_bid=True)
+    if pe_bad["status"] != "OVERRIDE-REQUIRED" or pe_bad["kill_weight"] != -90 or not pe_bad["partner_rule"] or len(pe_bad["flags"]) != 2:
+        print(f"FAIL pre_rfx_evidence bad: {pe_bad}"); ok = False
+    pe_ok = evaluate_pre_rfx_evidence(pre_rfx_logged=True, core_fit_ootb=True)
+    if pe_ok["status"] != "PASS" or pe_ok["kill_weight"] != 0:
+        print(f"FAIL pre_rfx_evidence pass: {pe_ok}"); ok = False
     print(f"SELFTEST {'PASS' if ok else 'FAIL'}  (score {rep['win_probability_pct']}% -> {rep['gate']}; "
           f"{len(comp)} compliance items; {len(rep['response_outline']['from_rfp'])} outline sections; "
           f"gate={run_gate(gate_def, ga_pass)[0]}; breakeven={ec['breakeven_pwin_pct']}%; wired={wc['level']}; profile={rp['reuse_verdict']}; "
-          f"tier={st_comp['tier']}; saas={sr['triggered_count']}/{sr['total_checked']})")
+          f"tier={st_comp['tier']}; saas={sr['triggered_count']}/{sr['total_checked']}; pre_rfx={pe_bad['status']})")
     return 0 if ok else 1
 
 
@@ -500,6 +567,9 @@ def main():
     ap.add_argument("--non-binding", action="store_true", help="mark as RFI/market inquiry for QA_SELF_SERVE tier routing")
     ap.add_argument("--saas-clauses", help="JSON file of multi-tenant SaaS red-flag booleans (optional)")
     ap.add_argument("--saas-def", default=DEFAULT_SAAS)
+    ap.add_argument("--pre-rfx-logged", choices=("yes", "no"), help="binary: was pre-RFx discovery/demo logged in CRM? (v1.3)")
+    ap.add_argument("--core-fit", choices=("yes", "no"), help="binary: do core requirements fit out of the box? no triggers -90 flag (v1.3)")
+    ap.add_argument("--partner-bid", action="store_true", help="include No-Bid partner public-assets-only boundary note (v1.3)")
     ap.add_argument("--extended-compliance", action="store_true", help="full-quote matrix with will/should/CDRL & section refs")
     ap.add_argument("--out", default=HERE, help="output dir for the qualification report")
     args = ap.parse_args()
@@ -529,6 +599,9 @@ def main():
         extended_compliance=args.extended_compliance,
         days_to_due=args.days_to_due, gen_ai_clause=args.gen_ai_clause,
         binding=not args.non_binding, saas_def=saas_def, saas_answers=saas_answers,
+        pre_rfx_logged=(None if args.pre_rfx_logged is None else args.pre_rfx_logged == "yes"),
+        core_fit_ootb=(None if args.core_fit is None else args.core_fit == "yes"),
+        partner_bid=args.partner_bid,
     )
     base = os.path.join(args.out, f"bidstack-qual-{re.sub(r'[^A-Za-z0-9]+','-',name)[:60]}")
     json.dump(rep, open(base + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
