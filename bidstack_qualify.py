@@ -4,7 +4,7 @@ GNG gate + compliance checklist + first-pass response outline.
 
 Ports ProposalBrain's fit-engine pattern (weighted-rubric -> threshold -> structured JSON report) to the
 RFP pursuit decision. Two complementary halves of a real bid/no-bid, run in order:
-  1. PRE-QUALIFICATION GATE (bidstack-gate.json) — the legacy 7-phase pass/fail SCREEN (reconstructed by
+  1. PRE-QUALIFICATION GATE (bidstack-gate.json) — the 7-phase pass/fail SCREEN (reconstructed by
      LLM-Vision from the legacy Bid/No-Bid decision-flow diagram). Screens OUT opportunities that fail a hard
      qualifying gate before any point-scoring. Verdict: QUALIFIED / QUALIFIED-WITH-CONDITIONS / DISQUALIFIED
      (or MGMT-OVERRIDE-REVIEW when a No-Bid would strategically hurt other business).
@@ -30,6 +30,7 @@ DEFAULT_RUBRIC = os.path.join(HERE, "bidstack-rubric.json")
 DEFAULT_GATE   = os.path.join(HERE, "bidstack-gate.json")
 DEFAULT_WIRED  = os.path.join(HERE, "bidstack-wired-check.json")
 DEFAULT_PROFILE = os.path.join(HERE, "bidstack-rfp-profile.json")
+DEFAULT_SAAS    = os.path.join(HERE, "bidstack-saas-redflags.json")
 VALID_STAGES = ("lead_id", "qual", "intel", "post_rfp")
 
 # mandatory-requirement cues for the compliance scan (case-insensitive, word-boundary)
@@ -71,7 +72,7 @@ def score_opportunity(rubric, ratings):
 
 
 def run_gate(gate_def, answers):
-    """Legacy 7-phase pre-qualification screen. answers = {phase_id: {'primary': bool, 'remediation': bool}} plus an
+    """7-phase pre-qualification screen. answers = {phase_id: {'primary': bool, 'remediation': bool}} plus an
     optional top-level {'strategic_impact': bool} risk-override. Returns (verdict, phase_results, override_used).
     Per phase: primary Yes = PASS; primary No + remediation Yes = PASS-WITH-REMEDIATION; else FAIL.
     Overall: any FAIL -> DISQUALIFIED (or MGMT-OVERRIDE-REVIEW if strategic_impact); any remediation used ->
@@ -241,9 +242,58 @@ def build_outline(rfp_text):
     return rfp_sections[:40]
 
 
+def evaluate_support_tier(win_prob, days_to_due=None, binding=True, gen_ai_clause=False):
+    """Recommend FULL / LIMITED / QA_SELF_SERVE support tier without exposing revenue cutoffs."""
+    override_required = False
+    reasons = []
+    if days_to_due is not None and int(days_to_due) < 10:
+        override_required = True
+        reasons.append(f"Only {int(days_to_due)} business days remaining (<10d committee override).")
+    if gen_ai_clause:
+        reasons.append("Generative AI clause flagged for specialist security/legal review.")
+    if win_prob is not None and win_prob < 50:
+        tier = "NO_SUPPORT_NO_BID"
+        reasons.append("Score below threshold; hold support unless leadership grants override.")
+    elif binding and (days_to_due is None or int(days_to_due) >= 10):
+        tier = "FULL"
+        reasons.append("Binding solicitation with >=10 business days runway.")
+    elif binding and int(days_to_due) < 10:
+        tier = "LIMITED"
+        reasons.append("Binding solicitation compressed under 10 business days.")
+    else:
+        tier = "QA_SELF_SERVE"
+        reasons.append("Non-binding RFI/market inquiry: route to QA review plus self-serve library assets.")
+    return {
+        "tier": tier,
+        "committee_override_required": override_required,
+        "gen_ai_review_required": bool(gen_ai_clause),
+        "days_to_due": int(days_to_due) if days_to_due is not None else None,
+        "binding": bool(binding),
+        "reasons": reasons,
+        "hidden_threshold_note": "Keep exact internal deal-size/ACV cutoffs private from requestors to prevent inflation.",
+    }
+
+
+def evaluate_saas_redflags(saas_def, answers):
+    """Map triggered generic multi-tenant SaaS clause booleans across 5 reusable buckets."""
+    bmap = {b["id"]: b for b in saas_def["buckets"]}
+    triggered = []
+    for cl in saas_def["clauses"]:
+        if bool(answers.get(cl["id"], False)):
+            b = bmap[cl["bucket"]]
+            triggered.append({"id": cl["id"], "bucket": b["label"], "label": cl["label"], "guidance": b["guidance"]})
+    return {
+        "triggered_count": len(triggered),
+        "total_checked": len(saas_def["clauses"]),
+        "triggered": triggered,
+    }
+
+
 def qualify(rubric, ratings, rfp_text, rfp_name, gate_def=None, gate_answers=None,
             bid_cost=None, est_profit=None, stage=None, wired_def=None, wired_answers=None,
-            profile_def=None, profile_answers=None, extended_compliance=False):
+            profile_def=None, profile_answers=None, extended_compliance=False,
+            days_to_due=None, gen_ai_clause=False, binding=True,
+            saas_def=None, saas_answers=None):
     report = {"rfp": rfp_name, "rubric": rubric["name"]}
     # 1. Pre-qualification GATE (screen) runs first — a DISQUALIFIED opportunity should not be pursued even if
     #    it could score well on the remaining (nice-to-have) factors.
@@ -270,6 +320,10 @@ def qualify(rubric, ratings, rfp_text, rfp_name, gate_def=None, gate_answers=Non
         report["wired_check"] = evaluate_wired(wired_def, wired_answers)
     if profile_def is not None and profile_answers is not None:
         report["rfp_profile"] = evaluate_rfp_profile(profile_def, profile_answers)
+    if days_to_due is not None or gen_ai_clause or not binding:
+        report["support_tier"] = evaluate_support_tier(win_prob, days_to_due=days_to_due, binding=binding, gen_ai_clause=gen_ai_clause)
+    if saas_def is not None and saas_answers is not None:
+        report["saas_redflags"] = evaluate_saas_redflags(saas_def, saas_answers)
     if extended_compliance:
         report["compliance_matrix_extended"] = extract_compliance_extended(rfp_text) if rfp_text else []
         report["compliance_checklist"] = [r["text"] for r in report["compliance_matrix_extended"]]
@@ -319,6 +373,19 @@ def to_markdown(rep):
     if "rfp_profile" in rep:
         rp = rep["rfp_profile"]
         md += [f"## Solicitation Reuse Profile: {rp['reuse_verdict']}", "", rp["guidance"], ""]
+    if "support_tier" in rep:
+        st = rep["support_tier"]
+        md += [f"## Support Tier Recommendation: `{st['tier']}` (override={st['committee_override_required']}, gen_ai_review={st['gen_ai_review_required']})", ""]
+        for r in st["reasons"]:
+            md.append(f"- {r}")
+        md += [f"- _{st['hidden_threshold_note']}_", ""]
+    if "saas_redflags" in rep:
+        sr = rep["saas_redflags"]
+        md += [f"## Multi-Tenant SaaS Red-Flag Clauses ({sr['triggered_count']}/{sr['total_checked']} flagged)", ""]
+        for t in sr["triggered"]:
+            md.append(f"- [x] `{t['id']}` ({t['bucket']}): {t['label']} -> {t['guidance']}")
+        if sr["triggered"]:
+            md.append("")
     if "compliance_matrix_extended" in rep:
         rows = rep["compliance_matrix_extended"]
         md += [f"## Full-Quote Compliance Matrix ({len(rows)} rows, extended cues)", "",
@@ -395,9 +462,21 @@ def _selftest():
     ext = extract_compliance_extended("Under L.4.3 and PWS C.5.2, the Contractor shall deliver Transition Plan (CDRL A003) in 60 days.")
     if not ext or "L.4.3" not in ext[0]["ref"] or "C.5.2" not in ext[0]["ref"]:
         print(f"FAIL extended compliance: {ext}"); ok = False
+    # v1.2 support-tier & SaaS red-flag tests
+    st_comp = evaluate_support_tier(76.0, days_to_due=6, binding=True, gen_ai_clause=True)
+    if st_comp["tier"] != "LIMITED" or not st_comp["committee_override_required"] or not st_comp["gen_ai_review_required"]:
+        print(f"FAIL support_tier compressed: {st_comp}"); ok = False
+    st_rfi = evaluate_support_tier(76.0, days_to_due=15, binding=False)
+    if st_rfi["tier"] != "QA_SELF_SERVE":
+        print(f"FAIL support_tier RFI: {st_rfi}"); ok = False
+    saas_def = load_rubric(DEFAULT_SAAS)
+    sr = evaluate_saas_redflags(saas_def, {"source_code_escrow": True, "gen_ai_disclosure": True})
+    if len(saas_def["clauses"]) != 25 or sr["triggered_count"] != 2:
+        print(f"FAIL saas_redflags: total={len(saas_def['clauses'])} trig={sr['triggered_count']}"); ok = False
     print(f"SELFTEST {'PASS' if ok else 'FAIL'}  (score {rep['win_probability_pct']}% -> {rep['gate']}; "
           f"{len(comp)} compliance items; {len(rep['response_outline']['from_rfp'])} outline sections; "
-          f"gate={run_gate(gate_def, ga_pass)[0]}; breakeven={ec['breakeven_pwin_pct']}%; wired={wc['level']}; profile={rp['reuse_verdict']})")
+          f"gate={run_gate(gate_def, ga_pass)[0]}; breakeven={ec['breakeven_pwin_pct']}%; wired={wc['level']}; profile={rp['reuse_verdict']}; "
+          f"tier={st_comp['tier']}; saas={sr['triggered_count']}/{sr['total_checked']})")
     return 0 if ok else 1
 
 
@@ -416,6 +495,11 @@ def main():
     ap.add_argument("--wired-def", default=DEFAULT_WIRED)
     ap.add_argument("--rfp-profile", help="JSON file of 7 solicitation context booleans (optional)")
     ap.add_argument("--profile-def", default=DEFAULT_PROFILE)
+    ap.add_argument("--days-to-due", type=int, help="business days until submission (<10 triggers override)")
+    ap.add_argument("--gen-ai-clause", action="store_true", help="flag Generative AI requirement for specialist review")
+    ap.add_argument("--non-binding", action="store_true", help="mark as RFI/market inquiry for QA_SELF_SERVE tier routing")
+    ap.add_argument("--saas-clauses", help="JSON file of multi-tenant SaaS red-flag booleans (optional)")
+    ap.add_argument("--saas-def", default=DEFAULT_SAAS)
     ap.add_argument("--extended-compliance", action="store_true", help="full-quote matrix with will/should/CDRL & section refs")
     ap.add_argument("--out", default=HERE, help="output dir for the qualification report")
     args = ap.parse_args()
@@ -434,6 +518,8 @@ def main():
     wired_answers = json.load(open(args.wired, encoding="utf-8")) if args.wired else None
     profile_def = load_rubric(args.profile_def) if args.rfp_profile else None
     profile_answers = json.load(open(args.rfp_profile, encoding="utf-8")) if args.rfp_profile else None
+    saas_def = load_rubric(args.saas_def) if args.saas_clauses else None
+    saas_answers = json.load(open(args.saas_clauses, encoding="utf-8")) if args.saas_clauses else None
     name = os.path.splitext(os.path.basename(args.rfp))[0]
     rep = qualify(
         rubric, ratings, rfp_text, name, gate_def, gate_answers,
@@ -441,6 +527,8 @@ def main():
         wired_def=wired_def, wired_answers=wired_answers,
         profile_def=profile_def, profile_answers=profile_answers,
         extended_compliance=args.extended_compliance,
+        days_to_due=args.days_to_due, gen_ai_clause=args.gen_ai_clause,
+        binding=not args.non_binding, saas_def=saas_def, saas_answers=saas_answers,
     )
     base = os.path.join(args.out, f"bidstack-qual-{re.sub(r'[^A-Za-z0-9]+','-',name)[:60]}")
     json.dump(rep, open(base + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)

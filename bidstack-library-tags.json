@@ -1,0 +1,20 @@
+{
+  "version": "1.0-cleanroom",
+  "description": "Metadata flags and volatility-tiered review calendar for reusable past-bid content libraries.",
+  "reuse_quality_flags": [
+    {"id": "best_of", "label": "Best-of-breed exemplar for structure and tone"},
+    {"id": "custom_exec_summary", "label": "Contains tailored, buyer-grounded executive summary"},
+    {"id": "tailored_diagram", "label": "Contains reusable custom solution/architecture diagram"},
+    {"id": "deep_technical", "label": "Contains vetted deep technical or security narratives"}
+  ],
+  "expiry_cadence": [
+    {"asset_type": "client_lists_and_proof_points", "interval": "quarterly", "owner_notice_days": 30, "schedule": "mid-month"},
+    {"asset_type": "slides_placemats_graphics", "interval": "quarterly", "owner_notice_days": 30, "schedule": "mid-month"},
+    {"asset_type": "active_project_summaries", "interval": "quarterly", "owner_notice_days": 30, "schedule": "mid-month"},
+    {"asset_type": "external_product_links", "interval": "every_4_months", "owner_notice_days": 14, "schedule": "rolling"},
+    {"asset_type": "frameworks_models_accelerators", "interval": "biannual", "owner_notice_days": 30, "schedule": "mid-month"},
+    {"asset_type": "standard_questionnaires_ddq", "interval": "biannual", "owner_notice_days": 30, "schedule": "mid-month"},
+    {"asset_type": "closed_case_studies", "interval": "annual", "owner_notice_days": 30, "schedule": "mid-month"},
+    {"asset_type": "capability_overviews_templates_povs", "interval": "annual", "owner_notice_days": 30, "schedule": "mid-month"}
+  ]
+}

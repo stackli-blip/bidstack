@@ -1,0 +1,38 @@
+{
+  "version": "1.0-cleanroom",
+  "description": "Generic multi-tenant SaaS / public-cloud RFP clause archetypes for day-one red-flag triage and clarifying-question prep. Clean-room conceptual taxonomy; contains no vendor-specific text.",
+  "buckets": [
+    {"id": "personnel", "label": "Contractor / Cloud Personnel", "guidance": "Clarify whether obligation applies to implementation staff vs multi-tenant platform ops."},
+    {"id": "not_saas", "label": "Not Applicable to Multi-Tenant SaaS/PaaS", "guidance": "Ask buyer to confirm SaaS-equivalent controls instead of dedicated/on-prem mandates."},
+    {"id": "tailored_security", "label": "Tailored / Customer-Specific Security", "guidance": "Verify against Trust Center attestation scope; never extrapolate infrastructure certs to apps."},
+    {"id": "legal_contractual", "label": "Legal & Contractual Flow-Down", "guidance": "Route highlighted clause to Legal; prepare exception or SLA-alignment note."},
+    {"id": "not_offered", "label": "Not Currently / Fully Offered", "guidance": "Flag Conditional-Go gap with owner and close-date; do not promise roadmap dates without approval."}
+  ],
+  "clauses": [
+    {"id": "background_checks", "bucket": "personnel", "label": "Customer-specific employee background checks"},
+    {"id": "individual_ndas", "bucket": "personnel", "label": "Individual personnel NDAs or custom confidentiality forms"},
+    {"id": "custom_sec_training", "bucket": "personnel", "label": "Customer-authored security awareness training for cloud staff"},
+    {"id": "source_code_escrow", "bucket": "not_saas", "label": "Source code delivery, review, or escrow"},
+    {"id": "customer_dc_hosting", "bucket": "not_saas", "label": "On-premise or customer-data-center hosting"},
+    {"id": "private_cloud_only", "bucket": "not_saas", "label": "Strict single-tenant / private-cloud mandate"},
+    {"id": "full_db_encryption", "bucket": "not_saas", "label": "Customer-managed full-database encryption keys"},
+    {"id": "media_sanitization", "bucket": "not_saas", "label": "Physical disk destruction / media sanitization certificates"},
+    {"id": "customer_dr_test", "bucket": "tailored_security", "label": "Direct customer participation in DR failover testing"},
+    {"id": "customer_pentest", "bucket": "tailored_security", "label": "Unscheduled customer-run vulnerability / penetration testing"},
+    {"id": "cert_above_boundary", "bucket": "tailored_security", "label": "Compliance certification outside core BOM authorization boundary"},
+    {"id": "fips_mode", "bucket": "tailored_security", "label": "FIPS 140-2/3 validated cryptographic modules required"},
+    {"id": "cjis_disa", "bucket": "tailored_security", "label": "Sector enclave mandate (e.g., CJIS / IL5 / IL6)"},
+    {"id": "all_customer_policies", "bucket": "tailored_security", "label": "Blanket compliance with all buyer internal IT policies"},
+    {"id": "breach_24h", "bucket": "legal_contractual", "label": "Immediate or <=24h breach notice / attempted-event reporting"},
+    {"id": "notify_affected_parties", "bucket": "legal_contractual", "label": "Vendor directly notifies buyer end-users / affected individuals"},
+    {"id": "right_to_audit", "bucket": "legal_contractual", "label": "Unlimited on-site buyer right to audit"},
+    {"id": "sla_remedies", "bucket": "legal_contractual", "label": "Liquidated damages or extreme uptime SLA (>99.9%)"},
+    {"id": "data_sys_ownership", "bucket": "legal_contractual", "label": "Ambiguous platform IP vs customer data ownership"},
+    {"id": "warranty_bindings", "bucket": "legal_contractual", "label": "RFP incorporated verbatim as binding contract warranty"},
+    {"id": "accessibility_oob", "bucket": "not_offered", "label": "Mandatory 100% out-of-the-box WCAG / Section 508"},
+    {"id": "ipv6_mandatory", "bucket": "not_offered", "label": "Mandatory IPv6-only endpoint compliance"},
+    {"id": "custom_rpo_rto", "bucket": "not_offered", "label": "Zero-loss or sub-standard RPO/RTO guarantees"},
+    {"id": "e2e_response_time", "bucket": "not_offered", "label": "End-to-end packet latency SLA including buyer network"},
+    {"id": "gen_ai_disclosure", "bucket": "not_offered", "label": "Generative AI governance, model residency, or training opt-out clause"}
+  ]
+}
