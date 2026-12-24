@@ -26,7 +26,7 @@ bid decision in order, then extracts what the response will have to comply with.
    - **Past-bid library tags (`bidstack-library-tags.json`):** reusable boolean flags plus a staggered renewal-cadence schema.
 6. **Optional v1.3 logged-evidence & calibration hygiene (all additive, backwards-compatible).**
    - **Binary logged-evidence pre-RFx check:** `--pre-rfx-logged yes|no` and `--core-fit yes|no` replace subjective readiness claims with explicit boolean gates; `--core-fit no` triggers a `-90` kill-weight override review. Pass `--partner-bid` to attach the public-assets-only No-Bid partner boundary and the 7-item technical/SE review checklist.
-   - **Unlogged loss-reason tracking (`bidstack_debrief.py`):** reports `unlogged_losses` and `unlogged_loss_pct` across the recent loss window so missing post-mortem reasons stay visible rather than disappearing from calibration.
+   - **Unlogged loss-reason tracking (`bidstack_debrief.py`):** reports `unlogged_losses` and `unlogged_loss_pct` across the recent loss window so missing post-mortem reasons stay visible rather than disappearing from calibration. Also accepts optional `rework_baseline` (5-field accepted-deliverable hours/first-gate/unsupported-claims rollup), `archive_reason`, and `stage_gate_mode` fields on debrief records.
    - **Clean compliance-matrix reminder:** `--extended-compliance` notes that compliant standard rows stay uncluttered when evaluators request comments on exceptions only.
 
 The gate and the score are deterministic. The judgment stays with the bid manager, who supplies the ratings and gate
