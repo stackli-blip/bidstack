@@ -28,6 +28,22 @@ except Exception:
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_TEMPLATE = os.path.join(HERE, "bidstack-debrief-template.json")
 VALID_OUTCOMES = ("win", "loss", "no_bid", "cancelled")
+REWORK_FIELDS = (
+    "drafting_hrs",
+    "validation_hrs",
+    "substantive_rework_hrs",
+    "accepted_first_gate",
+    "unsupported_material_claims_count",
+)
+
+
+def _normalize_rework_baseline(raw):
+    """Normalize optional VT-09 5-field accepted-deliverable rework baseline."""
+    if not raw:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("rework_baseline must be a dict")
+    return {k: raw.get(k) for k in REWORK_FIELDS}
 
 
 def load_json(path):
@@ -54,6 +70,9 @@ def append_entry(ledger_path, entry):
         "predicted_gate": entry.get("predicted_gate"),
         "primary_loss_reason": entry.get("primary_loss_reason"),
         "loss_conditions": list(entry.get("loss_conditions") or []),
+        "archive_reason": entry.get("archive_reason"),
+        "stage_gate_mode": entry.get("stage_gate_mode"),
+        "rework_baseline": _normalize_rework_baseline(entry.get("rework_baseline")),
         "answers": dict(entry.get("answers") or {}),
         "rubric_adjust_note": entry.get("rubric_adjust_note"),
     }
@@ -111,6 +130,22 @@ def summarize(rows, window=20):
             gw = sum(1 for r in subset if r["outcome"] == "win")
             by_gate[g] = {"decided": len(subset), "wins": gw, "win_rate_pct": round(gw / len(subset) * 100.0, 1)}
 
+    rb_rows = [r["rework_baseline"] for r in rows if isinstance(r.get("rework_baseline"), dict)]
+    rework_summary = None
+    if rb_rows:
+        def _avg_num(field):
+            vals = [float(x[field]) for x in rb_rows if x.get(field) is not None]
+            return round(sum(vals) / len(vals), 2) if vals else None
+        fg = [bool(x["accepted_first_gate"]) for x in rb_rows if x.get("accepted_first_gate") is not None]
+        rework_summary = {
+            "logged_bids": len(rb_rows),
+            "avg_drafting_hrs": _avg_num("drafting_hrs"),
+            "avg_validation_hrs": _avg_num("validation_hrs"),
+            "avg_substantive_rework_hrs": _avg_num("substantive_rework_hrs"),
+            "accepted_first_gate_pct": round(sum(fg) / len(fg) * 100.0, 1) if fg else None,
+            "avg_unsupported_material_claims": _avg_num("unsupported_material_claims_count"),
+        }
+
     return {
         "total_records": len(rows),
         "wins": len(wins),
@@ -123,6 +158,7 @@ def summarize(rows, window=20):
         "unlogged_loss_pct": unlogged_loss_pct,
         "top_2_loss_conditions": top2,
         "by_predicted_gate": by_gate,
+        "rework_baseline_summary": rework_summary,
     }
 
 
@@ -167,7 +203,10 @@ def _selftest():
             {"bid_id": "B3", "outcome": "loss", "predicted_pct": 55, "predicted_gate": "CONDITIONAL-GO",
              "loss_conditions": ["no_pre_rfp_access", "vague_timelines"]},
             {"bid_id": "B4", "outcome": "loss", "predicted_pct": 76, "predicted_gate": "GO",
-             "loss_conditions": ["no_pre_rfp_access", "price_high"]},
+             "loss_conditions": ["no_pre_rfp_access", "price_high"],
+             "archive_reason": "lost_on_price",
+             "stage_gate_mode": "hard_gate",
+             "rework_baseline": {"drafting_hrs": 12.0, "validation_hrs": 4.0, "substantive_rework_hrs": 3.0, "accepted_first_gate": True, "unsupported_material_claims_count": 0}},
             {"bid_id": "B5", "outcome": "loss", "predicted_pct": 52, "predicted_gate": "CONDITIONAL-GO"},
         ]
         for s in sample:
@@ -183,6 +222,9 @@ def _selftest():
             and sm["top_2_loss_conditions"][0]["count"] == 3
             and sm["top_2_loss_conditions"][1]["condition"] == "price_high"
             and sm["by_predicted_gate"]["GO"]["win_rate_pct"] == 50.0
+            and sm["rework_baseline_summary"]["logged_bids"] == 1
+            and sm["rework_baseline_summary"]["avg_substantive_rework_hrs"] == 3.0
+            and sm["rework_baseline_summary"]["accepted_first_gate_pct"] == 100.0
         )
         print(f"SELFTEST {'PASS' if ok else 'FAIL'}  (template={nq} Qs; win_rate={sm['win_rate_pct']}%; unlogged={sm['unlogged_loss_pct']}%; top1={sm['top_2_loss_conditions'][0]['condition']} x{sm['top_2_loss_conditions'][0]['count']})")
         return 0 if ok else 1
