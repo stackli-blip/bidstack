@@ -28,6 +28,9 @@ bid decision in order, then extracts what the response will have to comply with.
    - **Binary logged-evidence pre-RFx check:** `--pre-rfx-logged yes|no` and `--core-fit yes|no` replace subjective readiness claims with explicit boolean gates; `--core-fit no` triggers a `-90` kill-weight override review. Pass `--partner-bid` to attach the public-assets-only No-Bid partner boundary and the 7-item technical/SE review checklist.
    - **Unlogged loss-reason tracking (`bidstack_debrief.py`):** reports `unlogged_losses` and `unlogged_loss_pct` across the recent loss window so missing post-mortem reasons stay visible rather than disappearing from calibration. Also accepts optional `rework_baseline` (5-field accepted-deliverable hours/first-gate/unsupported-claims rollup), `archive_reason`, and `stage_gate_mode` fields on debrief records.
    - **Clean compliance-matrix reminder:** `--extended-compliance` notes that compliant standard rows stay uncluttered when evaluators request comments on exceptions only.
+7. **Optional v1.4 forward-gap & playbook routing (all additive, backwards-compatible).**
+   - **Blocker-only critical path (`bidstack_pipeline.py`):** optional `gaps` arrays per opportunity (`done` | `in_motion` | `blocking`, `owner_group`, `depends_on`, `eta_days`, `target_close_days`) render View 3 separating already-in-motion items from parallel/sequential blockers and flagging close dates at risk.
+   - **Local-playbook clause & NDA router (`bidstack_clause_triage.py` + `bidstack-clause-playbook.template.json`):** routes contract, RFP T&C, and NDA deviation triggers into `GREEN` / `YELLOW` / `RED` with fallback talking points and cross-clause interaction alerts (not legal advice).
 
 The gate and the score are deterministic. The judgment stays with the bid manager, who supplies the ratings and gate
 answers; the tool makes the decision explicit, repeatable and auditable.
@@ -38,6 +41,7 @@ answers; the tool makes the decision explicit, repeatable and auditable.
 python bidstack_qualify.py --selftest
 python bidstack_debrief.py --selftest
 python bidstack_pipeline.py --selftest
+python bidstack_clause_triage.py --selftest
 python bidstack_qualify.py --rfp examples/commonwealth-of-pa-rfp.html --ratings examples/ratings.json --gate examples/gate-answers.json --out examples
 ```
 

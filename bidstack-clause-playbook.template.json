@@ -1,0 +1,79 @@
+{
+  "version": "1.0-cleanroom",
+  "description": "Generic local-playbook template for GREEN/YELLOW/RED contract, RFP Terms & Conditions, and NDA deviation routing. Replace bracketed defaults with your organization's Legal-approved positions. Not legal advice.",
+  "tiers": {
+    "GREEN": "Standard delegation approval; no escalation required.",
+    "YELLOW": "Counsel or contracts-manager review; negotiate with listed fallback.",
+    "RED": "Full legal / executive escalation; do not submit or sign without written exception."
+  },
+  "clauses": [
+    {
+      "id": "limitation_of_liability",
+      "label": "Limitation of liability cap",
+      "standard": "Mutual aggregate cap at 12 months of fees paid/payable",
+      "yellow_triggers": ["cap_above_12mo_fees", "cap_above_2x_fees", "per_claim_cap"],
+      "red_triggers": ["uncapped_liability", "unilateral_cap", "no_consequential_damages_exclusion"],
+      "fallback": "Super-cap at 2x annual fees for IP/data-breach only; retain mutual consequential damages exclusion."
+    },
+    {
+      "id": "indemnification",
+      "label": "Indemnification scope & control",
+      "standard": "Mutual, capped third-party IP and bodily-injury/property indemnity with defense control",
+      "yellow_triggers": ["unilateral_ip_indemnity", "no_mitigation_duty"],
+      "red_triggers": ["indemnify_any_breach", "uncapped_indemnity", "no_defense_control"],
+      "fallback": "Limit indemnity to third-party claims within the super-cap and preserve prompt notice + control of defense."
+    },
+    {
+      "id": "ip_ownership",
+      "label": "Pre-existing vs developed IP",
+      "standard": "Each party retains pre-existing IP; customer owns customer data and scoped custom deliverables",
+      "yellow_triggers": ["broad_feedback_license", "unclear_preexisting_ip"],
+      "red_triggers": ["work_for_hire_platform_ip", "broad_ip_assignment_background"],
+      "fallback": "Explicitly schedule pre-existing tools/templates and grant a non-exclusive use license for deliverables."
+    },
+    {
+      "id": "data_protection",
+      "label": "Data protection, DPA, and breach notice",
+      "standard": "Standard DPA, 72-hour confirmed-breach notice, reasonable sub-processor notice",
+      "yellow_triggers": ["48h_breach_notice", "subprocessor_advance_consent"],
+      "red_triggers": ["24h_attempted_event_notice", "missing_dpa_pii", "no_cross_border_mechanism", "indefinite_retention"],
+      "fallback": "Offer confirmed-incident notice within 48-72 hours and published sub-processor change list."
+    },
+    {
+      "id": "nda_traps",
+      "label": "NDA embedded restrictions & carveouts",
+      "standard": "Mutual, 1-3 yr term, 2-5 yr survival, 5 standard carveouts, legal/backup retention exception",
+      "yellow_triggers": ["term_5yr_plus", "narrow_residuals_clause", "missing_one_carveout"],
+      "red_triggers": ["non_solicit_embedded", "non_compete_embedded", "exclusivity_clause", "standstill_clause", "broad_residuals_trade_secrets", "liquidated_damages", "missing_legal_backup_retention", "ip_grant_in_nda"],
+      "fallback": "Strike non-solicit/non-compete/exclusivity/standstill; add standard 5 carveouts and archival retention clause."
+    },
+    {
+      "id": "termination_and_warranty",
+      "label": "Term, termination, and RFP-as-warranty",
+      "standard": "30-day cure period for cause, no silent short auto-renewal, proposal clarifies non-binding roadmap",
+      "yellow_triggers": ["short_auto_renewal_window", "termination_for_convenience_no_winddown"],
+      "red_triggers": ["rfp_verbatim_binding_warranty", "no_cure_period", "indefinite_survival"],
+      "fallback": "Clarify order of precedence (MSA > SOW > Proposal) and include a 30-day written cure period."
+    }
+  ],
+  "cross_clause_interactions": [
+    {
+      "id": "indemnity_bypasses_cap",
+      "when_all_present": ["indemnification:indemnify_any_breach", "limitation_of_liability:cap_above_12mo_fees"],
+      "severity": "RED",
+      "note": "Broad 'any breach' indemnification converts a capped limitation of liability into effectively uncapped exposure."
+    },
+    {
+      "id": "nda_becomes_ip_leak",
+      "when_all_present": ["nda_traps:broad_residuals_trade_secrets", "ip_ownership:broad_feedback_license"],
+      "severity": "RED",
+      "note": "Combined residuals + feedback rights expose proprietary methodology and trade secrets across engagements."
+    },
+    {
+      "id": "breach_notice_vs_warranty",
+      "when_all_present": ["data_protection:24h_attempted_event_notice", "termination_and_warranty:rfp_verbatim_binding_warranty"],
+      "severity": "RED",
+      "note": "Tight event-reporting SLA paired with verbatim proposal warranty creates immediate breach-for-cause exposure."
+    }
+  ]
+}
