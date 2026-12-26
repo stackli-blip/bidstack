@@ -68,4 +68,4 @@ unchanged.
 
 ---
 
-Daniel Buchanan · [Stackli](https://github.com/stackli-blip) · shared for review; all rights reserved
+Daniel Buchanan · [Stackli](https://github.com/stackli-blip) · Licensed under the [Apache License 2.0](LICENSE)
